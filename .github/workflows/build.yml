@@ -33,7 +33,9 @@ jobs:
         with:
           tag_name: build-${{ github.run_id }}
           name: PonWrt MD Docker #${{ github.run_number }}
-          files: firmware/*
+          files: |
+            firmware/*.itb
+            firmware/SHA256SUMS
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
