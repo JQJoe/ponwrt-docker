@@ -26,3 +26,8 @@ airoha-pond
 airoha-ponctl
 kmod-phy-airoha-en8811h
 luci-app-pon
+kmod-bluetooth
+kmod-btusb
+bluez-daemon
+asterisk
+asterisk-chan-mobile
