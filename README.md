@@ -2,17 +2,6 @@
 
 仅适用于标准 **Nokia XG-040G-MD UBI**。固定 PonWrt 提交 `f6977f2947eb355b106470354feae3d14868fbdd`，使用 `snapshot-20261116` 的七个 feeds 版本。配置以同版 `config.buildinfo` 为基础，改为单机型并集成 Docker、Containerd、LuCI Docker 管理界面（中文）、USB 3.0、Ext4 与 ZRAM。仓库不含光猫配置、认证信息和备份。
 
-## 在 GitHub 编译
-
-将本目录连同隐藏的 `.github` 目录提交到独立仓库默认分支。在 Actions 中选择 **PonWrt MD Docker**，点击 **Run workflow** 手动触发（Linux runner 最长 350 分钟，可能消耗账户额度；不会自动发布 Release 或刷机）。
-
-- `build.sh` 会自动将 `feeds/packages/lang/rust/Makefile` 中的 `--set=llvm.download-ci-llvm=true` 替换为 `false`，避免因 Rust CI 旧版 LLVM 产物过期（404）导致编译中断。
-- 成功后从该次运行的 **Artifacts** 下载 `ponwrt-md-docker-*` 压缩包（保留期 7 天），解压后执行：
-  ```sh
-  shasum -a 256 -c SHA256SUMS
-  ```
-- 失败时可查看 `build-diagnostics` 与 Actions 日志。`verify.py` 会校验 FIT 镜像中的 SquashFS 软件包清单与机型，但不能替代实机测试。
-
 ## 刷写与使用前准备
 
 1. **备份原配置与 PON 参数**：刷前在 LuCI 备份网络配置，并记下旧光猫的 PON 认证参数（SN、LOID/Password、ONU 身份、VLAN ID、宽带账号密码）。
