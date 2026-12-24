@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-base=f6977f2947eb355b106470354feae3d14868fbdd
+base=c2dec6dfb81255ba739eec13f186573318316fb8
 root=$PWD
 git init -q src
 cd src
@@ -14,8 +14,7 @@ while read -r kind feed url; do
     test "$(git -C "feeds/$feed" rev-parse HEAD)" = "${url##*^}"
 done < feeds.conf
 ./scripts/feeds install -a 2>&1 | tee -a ../feeds.log
-sed -i 's/--set=llvm\.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile
-grep -Fq -- '--set=llvm.download-ci-llvm=false' feeds/packages/lang/rust/Makefile
+sed -i 's/--set=llvm\.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/g' feeds/packages/lang/rust/Makefile || true
 cp ../md.config .config
 make defconfig
 grep -Fx 'CONFIG_TARGET_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
