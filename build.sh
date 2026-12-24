@@ -21,7 +21,42 @@ grep -Fx 'CONFIG_TARGET_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y' .config
 while read -r pkg; do
     grep -Fqx "CONFIG_PACKAGE_$pkg=y" .config || { echo "Missing package: $pkg"; exit 1; }
 done < ../required.txt
-mkdir -p files/etc/uci-defaults
+mkdir -p files/etc/uci-defaults files/usr/bin files/usr/lib/adb files/etc/hotplug.d/usb
+# Bundle native aarch64 musl adb + isolated libs (no conflict with OpenWrt /usr/lib)
+docker run --rm --platform linux/arm64 -v "$PWD/files:/out" alpine:latest sh -c '
+    apk add --no-cache android-tools &&
+    cp /usr/bin/adb /out/usr/lib/adb/adb.bin &&
+    chmod 755 /out/usr/lib/adb/adb.bin &&
+    ldd /usr/bin/adb | grep -o "/[^ ]*\.so[^ ]*" | while read -r lib; do
+        case "$lib" in
+            /lib/ld-musl-*) ;;
+            *) cp -L "$lib" /out/usr/lib/adb/ ;;
+        esac
+    done
+'
+test -s files/usr/lib/adb/adb.bin
+cat >files/usr/bin/adb <<'ADBWRAP'
+#!/bin/sh
+export LD_LIBRARY_PATH=/usr/lib/adb
+exec /usr/lib/adb/adb.bin "$@"
+ADBWRAP
+chmod 755 files/usr/bin/adb
+
+cat >files/etc/hotplug.d/usb/99-adb-replug <<'ADBPLUG'
+#!/bin/sh
+[ "$ACTION" = "add" ] || exit 0
+[ -f /tmp/adb-replug.lock ] && exit 0
+[ -x /usr/bin/adb ] || exit 0
+touch /tmp/adb-replug.lock
+(
+    sleep 3
+    logger -t adb-replug "USB added ($DEVTYPE), restarting adb server"
+    /usr/bin/adb kill-server >/dev/null 2>&1
+    /usr/bin/adb start-server >/dev/null 2>&1
+    rm -f /tmp/adb-replug.lock
+) &
+ADBPLUG
+chmod 755 files/etc/hotplug.d/usb/99-adb-replug
 cat >files/etc/uci-defaults/99-zz-md-docker <<'INIT'
 #!/bin/sh
 # Do not start containers or the web terminal on first boot.
